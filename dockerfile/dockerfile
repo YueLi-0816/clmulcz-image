@@ -146,6 +146,8 @@ RUN ln -sf /usr/bin/perl /opt/clmu/bin/perl \
 
 # Obtain the LCZ model and the external source repositories pinned by its
 # Externals.cfg files. CLM is this repository itself, so CIME must use SRCROOT.
+# Backport PIO compatibility fixes for the NetCDF API and feature checks used here.
+COPY dockerfile/patches/pio-netcdf-compat.patch /tmp/pio-netcdf-compat.patch
 RUN mkdir -p /p/project /p/scratch/CESMDATAROOT/inputdata \
         /p/scratch/CESMDATAROOT/inputdata/atm/datm7 \
         /p/scratch/CESMDATAROOT/CaseOutputs /p/scratch/CESMDATAROOT/Archive \
@@ -155,6 +157,11 @@ RUN mkdir -p /p/project /p/scratch/CESMDATAROOT/inputdata \
         /p/project/ctsm5.1.dev166-LCZ \
     && cd /p/project/ctsm5.1.dev166-LCZ \
     && ./manage_externals/checkout_externals \
+    && git -C libraries/parallelio apply --check /tmp/pio-netcdf-compat.patch \
+    && git -C libraries/parallelio apply /tmp/pio-netcdf-compat.patch \
+    && grep -Fq 'NC_FillValue' libraries/parallelio/src/clib/pio_nc.c \
+    && ! grep -q 'varid, _FillValue,' libraries/parallelio/src/clib/pio_nc.c \
+    && grep -Fq 'NC_HAS_MULTIFILTERS' libraries/parallelio/src/flib/pio.F90 \
     && sed -E -i '/<entry id="COMP_ROOT_DIR_LND">/,/<\/entry>/ s#(<value component="clm"[[:space:]]*>)[^<]*(</value>)#\1$SRCROOT/\2#' \
         cime/CIME/data/config/cesm/config_files.xml \
     && sed -n '/<entry id="COMP_ROOT_DIR_LND">/,/<\/entry>/p' \

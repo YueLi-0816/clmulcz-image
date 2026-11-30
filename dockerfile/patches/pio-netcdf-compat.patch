@@ -1,0 +1,48 @@
+diff --git a/src/clib/pio_nc.c b/src/clib/pio_nc.c
+--- a/src/clib/pio_nc.c
++++ b/src/clib/pio_nc.c
+@@ -2431,5 +2431,5 @@
+                 ierr = nc_set_fill(file->fh, NC_FILL, NULL);
+                 if (!ierr)
+-                    ierr = nc_put_att(file->fh, varid, _FillValue, xtype, 1, fill_valuep);
++                    ierr = nc_put_att(file->fh, varid, NC_FillValue, xtype, 1, fill_valuep);
+             }
+         }
+@@ -2575,4 +2575,4 @@
+             if (!ierr && fill_valuep)
+             {
+-                ierr = nc_get_att(file->fh, varid, _FillValue, fill_valuep);
++                ierr = nc_get_att(file->fh, varid, NC_FillValue, fill_valuep);
+                 if (ierr == NC_ENOTATT)
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -364,3 +364,3 @@
+ #include <netcdf_meta.h>
+-#if !NC_HAS_PAR_FILTERS
++#if !NC_HAS_PAR_FILTERS || !NC_HAS_MULTIFILTERS
+     choke me
+diff --git a/src/flib/pio.F90 b/src/flib/pio.F90
+--- a/src/flib/pio.F90
++++ b/src/flib/pio.F90
+@@ -79,16 +79,20 @@
+ #ifdef PIO_HAS_PAR_FILTERS
++#ifdef NC_HAS_MULTIFILTERS
+ #ifdef NC_HAS_BZ
+        PIO_def_var_bzip2,     &
+ #endif
+ #ifdef NC_HAS_ZSTD
+        PIO_def_var_zstandard, &
+ #endif
++#endif
+ #ifdef NC_HAS_QUANTIZE
+        PIO_def_var_quantize     , &
+        PIO_inq_var_quantize     , &
+ #endif
++#ifdef NC_HAS_MULTIFILTERS
+        PIO_inq_var_filter_ids   , &
+        PIO_inq_var_filter_info  , &
+        PIO_inq_filter_avail     , &
+        PIO_def_var_szip, &
++#endif
+ #endif
