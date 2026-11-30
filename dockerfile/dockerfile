@@ -16,6 +16,7 @@ ENV USER=root \
     CSMDATA=/p/scratch/CESMDATAROOT/inputdata \
     CASESCRIPT=/p/project/ctsm5.1.dev166-LCZ/cime/scripts \
     ESMFMKFILE=/opt/clmu/lib/esmf.mk \
+    MPLBACKEND=Agg \
     PATH=/opt/clmu/bin:/opt/conda/bin:/usr/bin:/bin
 
 # CIME's Python tools and system Perl modules, including XML::LibXML and Switch.
@@ -104,6 +105,37 @@ RUN set -euo pipefail; \
 # CMake 4 rejects them, so keep the build tool on a compatible 3.x release.
 RUN mamba install --yes --prefix /opt/clmu --channel conda-forge cmake=3.31.6 \
     && mamba clean --all --yes
+
+# Fixed Python environment for the visible point-preparation and plotting
+# scripts. The same package versions are solved for linux/amd64 and linux/arm64.
+COPY dockerfile/requirements.txt /tmp/clmu-requirements.txt
+RUN mamba install --yes --prefix /opt/clmu --channel conda-forge \
+        --file /tmp/clmu-requirements.txt \
+    && mamba clean --all --yes \
+    && rm -f /tmp/clmu-requirements.txt
+
+RUN /opt/clmu/bin/python - <<'PY'
+from importlib.metadata import version
+import cdsapi
+import matplotlib
+import netCDF4
+import numpy
+import pandas
+import xarray
+
+expected = {
+    "numpy": (numpy.__version__, "1.26.4"),
+    "xarray": (xarray.__version__, "2024.10.0"),
+    "netCDF4": (netCDF4.__version__, "1.7.2"),
+    "pandas": (pandas.__version__, "2.2.3"),
+    "matplotlib": (matplotlib.__version__, "3.9.2"),
+    "cdsapi": (version("cdsapi"), "0.7.7"),
+}
+for name, (actual, required) in expected.items():
+    if actual != required:
+        raise SystemExit(f"{name}: expected {required}, found {actual}")
+    print(f"{name}=={actual}")
+PY
 
 # CIME reads machine/compiler settings from this directory.
 COPY dockerfile/cime_config/ /root/.cime/

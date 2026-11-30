@@ -1,0 +1,8 @@
+# Pinned Python packages used by clmulcz-model-run-prep for point data
+# preparation, NetCDF processing, ERA5 CDS requests, and result plotting.
+numpy=1.26.4
+xarray=2024.10.0
+netcdf4=1.7.2
+pandas=2.2.3
+matplotlib-base=3.9.2
+cdsapi=0.7.7
