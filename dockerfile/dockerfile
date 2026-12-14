@@ -140,6 +140,44 @@ PY
 # CIME reads machine/compiler settings from this directory.
 COPY dockerfile/cime_config/ /root/.cime/
 
+# Bundle the shared CLM/DATM ancillary files required by the point workflow.
+# Keep these in the model image so ECS does not need a separate 338 MB
+# download or an external ancillary-data mount at runtime. The checksums are
+# from the files reviewed for this workflow and make source changes explicit.
+RUN set -euo pipefail; \
+    INPUTDATA=/p/scratch/CESMDATAROOT/inputdata; \
+    mkdir -p \
+        "$INPUTDATA/lnd/clm2/paramdata" \
+        "$INPUTDATA/lnd/clm2/snicardata" \
+        "$INPUTDATA/lnd/clm2/urbandata" \
+        "$INPUTDATA/atm/cam/chem/trop_mozart/emis"; \
+    curl -fSL --retry 3 \
+        https://svn-ccsm-inputdata.cgd.ucar.edu/trunk/inputdata/lnd/clm2/paramdata/ctsm51_params.c240105.nc \
+        -o "$INPUTDATA/lnd/clm2/paramdata/ctsm51_params.c240105.nc"; \
+    curl -fSL --retry 3 \
+        https://svn-ccsm-inputdata.cgd.ucar.edu/trunk/inputdata/lnd/clm2/snicardata/snicar_drdt_bst_fit_60_c070416.nc \
+        -o "$INPUTDATA/lnd/clm2/snicardata/snicar_drdt_bst_fit_60_c070416.nc"; \
+    curl -fSL --retry 3 \
+        https://svn-ccsm-inputdata.cgd.ucar.edu/trunk/inputdata/lnd/clm2/snicardata/snicar_optics_5bnd_c013122.nc \
+        -o "$INPUTDATA/lnd/clm2/snicardata/snicar_optics_5bnd_c013122.nc"; \
+    curl -fSL --retry 3 \
+        https://svn-ccsm-inputdata.cgd.ucar.edu/trunk/inputdata/lnd/clm2/urbandata/CLM50_tbuildmax_Oleson_2016_0.9x1.25_simyr1849-2106_c160923.nc \
+        -o "$INPUTDATA/lnd/clm2/urbandata/CLM50_tbuildmax_Oleson_2016_0.9x1.25_simyr1849-2106_c160923.nc"; \
+    curl -fSL --retry 3 \
+        https://svn-ccsm-inputdata.cgd.ucar.edu/trunk/inputdata/lnd/clm2/urbandata/CLM50_tbuildmax_Oleson_2016_0.9x1_ESMFmesh_cdf5_100621.nc \
+        -o "$INPUTDATA/lnd/clm2/urbandata/CLM50_tbuildmax_Oleson_2016_0.9x1_ESMFmesh_cdf5_100621.nc"; \
+    curl -fSL --retry 3 \
+        https://svn-ccsm-inputdata.cgd.ucar.edu/trunk/inputdata/atm/cam/chem/trop_mozart/emis/megan21_emis_factors_78pft_c20161108.nc \
+        -o "$INPUTDATA/atm/cam/chem/trop_mozart/emis/megan21_emis_factors_78pft_c20161108.nc"; \
+    printf '%s  %s\n' \
+        'd5469e2317bfc1b625a6bc2f31e441de4900b37cf6b3a874cb87af5733185b89' "$INPUTDATA/lnd/clm2/paramdata/ctsm51_params.c240105.nc" \
+        '75aa2dbb5e770cca38915ed2ed4f9c31e076857fd56c701ced2fef6bdb78e5e6' "$INPUTDATA/lnd/clm2/snicardata/snicar_drdt_bst_fit_60_c070416.nc" \
+        'b0accc9e97b17309dd37740f165bfc02b11ec302254267b38fc80750527f2332' "$INPUTDATA/lnd/clm2/snicardata/snicar_optics_5bnd_c013122.nc" \
+        '0e56a97e0e9c8a7b6fab8d52fec323e74715c786a1e0ebe8aa926ffa36e7a813' "$INPUTDATA/lnd/clm2/urbandata/CLM50_tbuildmax_Oleson_2016_0.9x1.25_simyr1849-2106_c160923.nc" \
+        '47516ef16e093edbeb38b63ce30af697e98452cadc0b9a8c92725c9375b0147f' "$INPUTDATA/lnd/clm2/urbandata/CLM50_tbuildmax_Oleson_2016_0.9x1_ESMFmesh_cdf5_100621.nc" \
+        '839c6bd9458bb5987b2e729aae41a57341e7105a4d9709efa5cb997efdd5e95f' "$INPUTDATA/atm/cam/chem/trop_mozart/emis/megan21_emis_factors_78pft_c20161108.nc" \
+        | sha256sum --check --status
+
 # CIME build-namelist uses Perl modules installed from the Linux distribution.
 RUN ln -sf /usr/bin/perl /opt/clmu/bin/perl \
     && perl -MXML::LibXML -MSwitch -e 'print "CIME Perl modules available\n"'

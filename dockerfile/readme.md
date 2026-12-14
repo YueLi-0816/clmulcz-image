@@ -10,7 +10,8 @@ This folder builds a Linux container with the source code and compiler/library e
 4. Clones `YuanSun-UoM/esm-dev_code` at `ctsm5.1.dev166-LCZ`.
 5. Runs `manage_externals/checkout_externals` to fetch the source repositories listed in the model's external configuration files.
 6. Sets CIME's CLM source path to the model repository root (`$SRCROOT/`), as required because this branch stores CLM at the root.
-7. Builds and runs a 1×1 CBLAS DGEMM check; the image build fails if `libblas.so` does not resolve to OpenBLAS or the matrix multiplication fails.
+7. Downloads the six shared CTSM/DATM ancillary files required by the point workflow into `/p/scratch/CESMDATAROOT/inputdata/` and verifies their SHA-256 checksums. This adds approximately 338 MB to the model image and removes the need for the website task to download or mount those files at runtime.
+8. Builds and runs a 1×1 CBLAS DGEMM check; the image build fails if `libblas.so` does not resolve to OpenBLAS or the matrix multiplication fails.
 
 The Dockerfile selects native Linux compilers for both `amd64` and `arm64`. Both use GNU 12.4, NetCDF-C 4.9.2, NetCDF-Fortran 4.6.1, CMake 3.31.6 and PnetCDF 1.12.3. `amd64` uses OpenMPI 5.0.8, ESMF 8.6.1 and a shared PnetCDF library. `arm64` uses OpenMPI 4.1.6 and ESMF 8.4.2 because the available Linux ARM64 ESMF 8.4.2 package requires OpenMPI 4.x; CIME requires ESMF 8.4.1 or newer. ARM64 uses a static PnetCDF library because its shared library's Fortran/MPI dependencies prevent the CMake checks in this CIME branch from linking correctly. The Conda base image tag is `latest`, so rebuilding later may receive a newer Miniforge package manager; the scientific/compiler packages remain version constrained.
 
