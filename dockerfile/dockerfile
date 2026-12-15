@@ -122,6 +122,7 @@ import netCDF4
 import numpy
 import pandas
 import xarray
+import zarr
 
 expected = {
     "numpy": (numpy.__version__, "1.26.4"),
@@ -130,6 +131,7 @@ expected = {
     "pandas": (pandas.__version__, "2.2.3"),
     "matplotlib": (matplotlib.__version__, "3.9.2"),
     "cdsapi": (version("cdsapi"), "0.7.7"),
+    "zarr": (zarr.__version__, "2.18.3"),
 }
 for name, (actual, required) in expected.items():
     if actual != required:
